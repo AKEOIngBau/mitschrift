@@ -816,7 +816,7 @@ function transcriptText(r) {
   if (r.transcript?.segments?.length) return r.transcript.segments.map((s) => `[${fmtTime(s.start)}] ${s.text.trim()}`).join('\n');
   return r.transcript?.text || r.liveText || '';
 }
-const DIAG_VERSION = 'v19';
+const DIAG_VERSION = 'v20';
 const rerun = new Set();
 // Nacharbeiten alter Aufnahmen tritt zurück, solange aufgenommen wird oder eine neue Aufnahme verarbeitet wird
 const priority = new Set();
@@ -1106,6 +1106,20 @@ $('#askForm').onsubmit = async (e) => {
   try { await ask(current.id, q); $('#askInput').value = ''; }
   catch (err) { toast(err.message, 5000); }
   finally { btn.disabled = false; btn.textContent = 'Fragen'; }
+};
+// An Claude (Aggreko-Konto in der Claude-App): Text kopieren und das Teilen-Menü öffnen, dort „Claude“ wählen
+function claudeText(r) {
+  return `Gesprächsnotiz aus meiner Mitschrift-App. Bitte lies sie und halte die wichtigsten Punkte, Zusagen und nächsten Schritte fest.\n\n${fullText(r)}`;
+}
+$('#aClaude').onclick = async () => {
+  if (!current) return;
+  const text = claudeText(current);
+  try { await navigator.clipboard.writeText(text); } catch {}
+  if (navigator.share) {
+    try { await navigator.share({ title: current.title, text }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  toast('Text kopiert. In Claude einen neuen Chat öffnen und einfügen.', 5000);
+  window.open('https://claude.ai/new', '_blank', 'noopener');
 };
 $('#aShare').onclick = async () => {
   if (!current) return;
